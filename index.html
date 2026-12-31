@@ -556,4 +556,15 @@ const raw=li.firstChild.textContent,head=li.closest("details").querySelector("su
 line("Cách dùng: "+GUIDE[Object.keys(GUIDE).find(k=>k&&head.includes(k))||""],box);const words=[...new Set((raw.split(/[:：]/).pop().match(/\p{Script=Han}+/gu)||[]))].filter(w=>w.length<=4);
 words.slice(0,6).forEach(w=>{const d=DICT.get(w);if(d)line(w+"  "+d[1]+" ("+d[0]+"): "+d[2],box)});const ex=found(words);ex.forEach(x=>exBtn(box,x));if(!ex.length)line("Mục này chưa có câu ví dụ.",box)});
 draw();
+</script>
+<script>
+// ngọn lửa và chọn mục tiêu thời gian
+const menu=document.createElement("div");menu.hidden=true;menu.style.cssText="position:fixed;left:8px;top:calc(46px + env(safe-area-inset-top,0px));z-index:13;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:8px;display:none;width:190px";document.body.append(menu);
+const openMenu=v=>{menu.style.display=v?"block":"none";menu.hidden=!v;flame.setAttribute("aria-expanded",v)};
+tick=add=>{const today=dayKey(),y=new Date();y.setDate(y.getDate()-1);if(fire.day!==today){fire.day=today;fire.sec=0}if(fire.lit!==today&&fire.lit!==dayKey(y))fire.n=0;fire.sec+=add;const goal=fire.goal;
+if(goal&&fire.sec>=goal*60&&fire.lit!==today){fire.lit=today;fire.n++;beep(true)}keep("fire",fire);const on=fire.lit===today;flame.textContent="";const ic=document.createElement("span");ic.textContent="🔥";ic.style.filter=on?"none":"grayscale(1)";flame.append(ic,on?" "+fire.n+" ngày":goal?" "+Math.floor(fire.sec/60)+"/"+goal+" phút"+(fire.n?" · chuỗi "+fire.n:""):" Chọn thời gian")};
+flame.setAttribute("role","button");flame.tabIndex=0;flame.style.cursor="pointer";flame.setAttribute("aria-label","Chọn thời gian học mỗi ngày");
+flame.onclick=()=>{if(!menu.hidden){openMenu(false);return}menu.textContent="";const h=document.createElement("div");h.textContent="Mục tiêu mỗi ngày";h.style.fontWeight=600;menu.append(h);[[5,"Nhẹ nhàng"],[10,"Vừa phải"],[15,"Chăm chỉ"],[30,"Quyết tâm"],[60,"Siêu tốc"]].forEach(([n,name])=>{const b=document.createElement("button");b.textContent=n+" phút · "+name;b.setAttribute("aria-pressed",fire.goal===n);b.style.cssText="display:block;width:100%;margin-top:6px;padding:6px";b.onclick=()=>{fire.goal=n;openMenu(false);tick(0)};menu.append(b)});openMenu(true)};
+flame.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flame.onclick()}};
+tick(0);
 </script></body></html>
