@@ -619,4 +619,41 @@ mk("🔊 Nghe âm "+p,()=>sayZy(z));mk("Xem ví dụ trong từ",b=>{const [pic,
 rows.forEach(r=>{const b=document.createElement("button");b.dataset.p=r[0];b.textContent=r[1]+"\n"+r[0];b.style.cssText="white-space:pre-line;font-size:1.4rem;padding:8px 0";b.onclick=e=>{e.stopPropagation();show(r,true);panel.scrollIntoView?.({block:"nearest"})};grid.append(b)});
 show(rows.find(r=>r[0]===pick[key])||rows[0],false)};
 draw();
+</script><script>
+// ---- tài khoản riêng (Firebase), chỉ chạy trên web github.io ----
+(()=>{if(!location.hostname.endsWith("github.io"))return;
+const CFG={apiKey:"AIzaSyCDrL5Wjd0XiVgncyb3xkOBmYCr3W36AeM",authDomain:"hoc-tieng-trung-25657.firebaseapp.com",projectId:"hoc-tieng-trung-25657",storageBucket:"hoc-tieng-trung-25657.firebasestorage.app",messagingSenderId:"265136616913",appId:"1:265136616913:web:64e2ec2152bd4c9772dcf0"};
+const KEYS=["coins","known","miss","notes","owned","seen","ticks","fire"],LS=localStorage;
+const dump=()=>JSON.stringify(KEYS.map(k=>LS.getItem(k)));
+const apply=s=>{const v=s?JSON.parse(s):[];KEYS.forEach((k,n)=>v[n]==null?LS.removeItem(k):LS.setItem(k,v[n]))};
+const btn0=document.createElement("button");btn0.textContent="👤 Đăng nhập";btn0.style.cssText="width:100%;margin-top:8px";document.querySelector("header").append(btn0);
+const el=(tag,text,css)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(css)e.style.cssText=css;return e};
+const ov=el("div","","position:fixed;inset:0;z-index:30;background:#0009;display:none;align-items:center;justify-content:center;padding:16px");
+const card=el("div","","background:var(--paper);color:var(--ink);border-radius:22px;padding:18px;width:100%;max-width:340px;text-align:center");ov.append(card);document.body.append(ov);
+const show=v=>ov.style.display=v?"flex":"none";btn0.onclick=()=>{draw1();show(true)};
+let auth,db,user=null,ready=false,msg;
+const ERR={"auth/email-already-in-use":"Email này đã có tài khoản. Hãy bấm Đăng nhập.","auth/invalid-email":"Email chưa đúng.","auth/weak-password":"Mật khẩu cần ít nhất 6 ký tự.","auth/invalid-credential":"Sai email hoặc mật khẩu.","auth/wrong-password":"Sai email hoặc mật khẩu.","auth/user-not-found":"Chưa có tài khoản này.","auth/too-many-requests":"Thử quá nhiều lần, hãy đợi một lát.","auth/network-request-failed":"Lỗi mạng, hãy thử lại."};
+const fail=e=>msg.textContent=ERR[e.code]||"Chưa làm được: "+(e.code||e.message);
+const input=(type,ph,auto)=>{const i=el("input","","width:100%;padding:10px;margin-top:8px;font:inherit");i.type=type;i.placeholder=ph;i.autocomplete=auto;i.setAttribute("aria-label",ph);return i};
+const act=(text,fn)=>{const b=el("button",text,"width:100%;margin-top:8px");b.onclick=e=>{e.stopPropagation();fn()};card.append(b);return b};
+function draw1(){card.textContent="";msg=el("p","");msg.setAttribute("aria-live","polite");
+if(!auth){card.append(el("p","Đang tải phần đăng nhập. Nếu chờ lâu, hãy kiểm tra mạng và tải lại trang."))}
+else if(user){card.append(el("p","Đang đăng nhập: "+user.email,"font-weight:600"),el("p","Xu, từ đã thuộc, sổ tay và lửa được lưu theo tài khoản này."));act("Đăng xuất",async()=>{try{await save();await auth.signOut();apply("");LS.removeItem("uid");LS.removeItem("synced");location.reload()}catch(e){fail(e)}})}
+else{card.append(el("p","Tài khoản học","font-weight:600;font-size:1.2rem"));const em=input("email","Email","username"),pw=input("password","Mật khẩu (từ 6 ký tự)","current-password");card.append(em,pw);
+const go1=fn=>{if(!em.value||!pw.value){msg.textContent="Nhập email và mật khẩu.";return}msg.textContent="Đang xử lý…";fn(em.value.trim(),pw.value).catch(fail)};
+act("Đăng nhập",()=>go1((a,b)=>auth.signInWithEmailAndPassword(a,b)));act("Tạo tài khoản mới",()=>go1((a,b)=>auth.createUserWithEmailAndPassword(a,b)));
+act("Quên mật khẩu",()=>{if(!em.value){msg.textContent="Nhập email trước.";return}auth.sendPasswordResetEmail(em.value.trim()).then(()=>msg.textContent="Nếu email có tài khoản, thư đặt lại mật khẩu sẽ được gửi. Xem cả hộp thư rác.").catch(fail)});
+card.append(el("p","Email dùng để đăng nhập. Chủ web xem được danh sách email đã đăng ký.","font-size:.8rem;opacity:.8"))}
+card.append(msg);act("Đóng",()=>show(false))}
+const doc1=()=>db.collection("users").doc(user.uid);
+async function save(){if(!user||!ready)return;const now=dump();if(now===LS.getItem("synced"))return;await doc1().set({d:now,t:Date.now()});LS.setItem("synced",now)}
+async function pull(){const snap=await doc1().get(),remote=snap.exists?snap.data().d:null,before=dump(),owner=LS.getItem("uid"),last=LS.getItem("synced");
+if(owner!==user.uid){if(remote!==null)apply(remote);else if(owner)apply("");LS.setItem("uid",user.uid);LS.setItem("synced",remote!==null?dump():"")}
+else if(remote!==null&&remote!==last&&before===last){apply(remote);LS.setItem("synced",dump())}
+ready=true;if(dump()!==before){location.reload();return}await save()}
+const load1=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+(async()=>{if(!window.firebase){const B="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-";for(const n of ["app","auth","firestore"])await load1(B+n+"-compat.js")}
+firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore();
+auth.onAuthStateChanged(u=>{user=u;ready=false;btn0.textContent=u?"👤 "+u.email:"👤 Đăng nhập";if(ov.style.display==="flex"){draw1();if(u)show(false)}if(u)pull().catch(()=>btn0.textContent="⚠️ Chưa đồng bộ được, bấm để xem")})})().catch(()=>{});
+setInterval(()=>save().catch(()=>{}),30000);document.addEventListener("visibilitychange",()=>{if(document.hidden)save().catch(()=>{})})})();
 </script></body></html>
